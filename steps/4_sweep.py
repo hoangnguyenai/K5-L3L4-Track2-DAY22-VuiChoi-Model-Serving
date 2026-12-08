@@ -10,8 +10,8 @@ p50/p95 TTFT, decode rhythm (ITL), throughput and goodput under your SLO.
   python steps/4_sweep.py --model ... --np 1 2 4 --rates 0.1 0.2 0.4 0.8 --n 16
   python steps/4_sweep.py --model ... --prefix unique     # every request a different 3k prefix (no cache help)
 
-Time budget: auto rates are 0.5–4 × what one slot serves alone, 20 requests each (p95 of 20 = 19th value), and a level stops the
-ladder once p95 TTFT passes 2.5 × SLO, measured on a MacBook Air M4 16 GB with Qwen3-8B Q4_K_M: -np 1 2 4 ≈ 16 min, warm-up included.
+Auto rates are 0.5–3 × what one slot serves alone, with 20 requests each (p95 of 20 = 19th value).
+After four levels, the sweep can stop if p95 TTFT exceeds 2.5 × SLO or the queue grows at two consecutive levels.
 
 Write the SLO before you look (--slo-ttft, --slo-itl, defaults 2 s and 0.1 s). Same input and output length at
 every level: --n-predict tokens with ignore_eos, so a "fast" level is not just one that answered shorter.
@@ -96,9 +96,10 @@ def main():
                 print(f"  -np {np_}  rate {rate:6.3f}/s  p95 TTFT {s['ttft_p95_s'] or math.nan:7.2f}s  ITL p50 "
                       f"{(s['itl_p50_s'] or math.nan) * 1000:5.0f}ms  xong {s['achieved_rps']:.2f}/s  goodput {s['goodput_rps'] or 0:.3f}/s"
                       f"{'' if s['stable'] else '  ⚠ hàng chờ đang dài ra'}{'  lỗi ' + str(s['n_err']) if s['n_err'] else ''}")
-                if (s["ttft_p95_s"] and s["ttft_p95_s"] > a.stop_factor * a.slo_ttft) or (s["stable"] is False and len(pts) >= 2
-                                                                                         and pts[-2].get("stable") is False):
-                    break  # two unstable levels in a row: the rest of the ladder only costs time
+                far_over_slo = s["ttft_p95_s"] is not None and s["ttft_p95_s"] > a.stop_factor * a.slo_ttft
+                growing_queue = len(pts) >= 2 and all(p["stable"] is False for p in pts[-2:])
+                if len(pts) >= 4 and (far_over_slo or growing_queue):
+                    break  # keep the four levels required by verify.py before stopping early
         k = knee(pts, a.slo_ttft)
         curves.append({"np": np_, "ctx": per_slot * np_, "argv": [argv[0].split("/")[-1]] + argv[1:], "points": pts, "knee_rate": k})
 
@@ -113,7 +114,7 @@ def main():
     svgplot.lines(ROOT / "results" / "sweep.svg",
                   [{"name": f"-np {c['np']}", "pts": [(p["rate"], p["ttft_p95_s"]) for p in c["points"]]} for c in curves],
                   title=f"p95 TTFT theo tốc độ đến (open-loop, {a.prefix} prefix)", xlabel="request/giây", ylabel="p95 TTFT (s)",
-                  hline=(a.slo_ttft, f"SLO {a.slo_ttft:g} s"), marks=marks, ymax=max(a.slo_ttft * a.stop_factor, a.slo_ttft * 1.5))
+                  hline=(a.slo_ttft, f"SLO {a.slo_ttft:g} s"), marks=marks)
     save("sweep.json", stamp(f"llama.cpp {version()}", model=model.split("/")[-1], slo={"ttft_p95_s": a.slo_ttft, "itl_s": a.slo_itl},
                              load={"kind": "open-loop poisson", "burstiness": a.burstiness, "n_per_rate": a.n, "n_predict": a.n_predict,
                                    "ignore_eos": True, "prefix": a.prefix, "seed": a.seed}, rates=rates, curves=curves))

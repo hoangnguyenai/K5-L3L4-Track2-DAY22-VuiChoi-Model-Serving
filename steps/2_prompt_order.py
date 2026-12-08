@@ -14,7 +14,7 @@ Optional --trim-demo: what --cache-reuse is actually for. The old prompt starts 
 the same prompt with that note removed (a trimmed history). Run with reuse 0 and 256 and compare.
 
 Per turn we keep TTFT (client clock) and llama-server's own prompt_n / cache_n: how many prompt tokens
-were computed vs taken from the cache. Do not predict the result in the report before you measure it.
+were computed vs taken from the cache. Record your prediction in the report before measuring.
 Output: results/prompt_order.json, results/prompt_order.svg
 """
 from __future__ import annotations

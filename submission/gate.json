@@ -1,6 +1,6 @@
 {
- "max_mean_kld": null,
- "min_same_top_pct": null,
- "max_vi_drop_pts": null,
- "why": ""
+ "max_mean_kld": 0.05,
+ "min_same_top_pct": 90,
+ "max_vi_drop_pts": 5,
+ "why": "Giữ phân phối token gần bản 16 bit và token top-1 trùng ở ít nhất 90% vị trí, đồng thời giới hạn mức giảm chất lượng tiếng Việt ở tối đa một câu trên bộ 30 câu."
 }

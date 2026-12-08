@@ -66,10 +66,20 @@ def lines(path: str | Path, series: list[dict], title: str, xlabel: str, ylabel:
                  f"<text x='{w - R - 4}' y='{Y(hline[0]) - 6:.1f}' text-anchor='end' fill='#dc2626' font-weight='600'>{escape(hline[1])}</text>")
     for i, s in enumerate(series):
         c = s.get("color") or PALETTE[i % len(PALETTE)]
-        pts = [(X(x), Y(y)) for x, y in s["pts"] if y is not None]
+        pts = []
+        commands = []
+        move = True
+        for x, y in s["pts"]:
+            if y is None:
+                move = True
+                continue
+            x, y = X(x), Y(y)
+            pts.append((x, y))
+            commands.append(f"{'M' if move else 'L'}{x:.1f},{y:.1f}")
+            move = False
         if not pts:
             continue
-        d = " ".join(f"{'M' if j == 0 else 'L'}{px:.1f},{py:.1f}" for j, (px, py) in enumerate(pts))
+        d = " ".join(commands)
         dash = " stroke-dasharray='5 4'" if s.get("dash") else ""
         o.append(f"<path d='{d}' fill='none' stroke='{c}' stroke-width='2.4'{dash} stroke-linejoin='round'/>")
         o += [f"<circle cx='{px:.1f}' cy='{py:.1f}' r='3.4' fill='{c}'/>" for px, py in pts]
