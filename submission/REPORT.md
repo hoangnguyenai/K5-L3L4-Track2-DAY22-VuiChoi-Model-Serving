@@ -2,6 +2,8 @@
 
 Nhóm **VuiChoi** · **Nguyễn Lâm Hoàng** · MSSV **2A202603448** · Ngày đo **08/12/2026**
 
+Nhóm **VuiChoi** . **Vũ Xuân Trường** · MSSV **2A202603433** · Ngày đo **08/12/2026**
+
 Máy **Windows 10 x86-64 (build 19045), Intel Core i5-1135G7, 8 GiB RAM, NVIDIA GeForce MX330 2 GiB VRAM**. Các phép đo dùng bản CPU của **llama.cpp b12977** (commit `1579b0254`) với Python 3.12.10. Server chọn 4 luồng CPU mặc định.
 
 Model **Qwen3-0.6B**, tier thử nhanh của đề. Hai bản Q4_K_M và Q8_0 được quantize từ cùng tệp BF16. Máy có 8 GiB RAM và repo không kèm logits gốc 8B, nên dùng tier này để tự tính logits 16-bit và kiểm tra cả hai cửa chất lượng.
